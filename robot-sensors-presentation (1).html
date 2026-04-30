@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الدرس الأول: مستشعرات الروبوت</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #0a1628;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #4ecdc4;
+    --gold: #ffd700;
+    --light: #e8f4fd;
+    --card-bg: rgba(255,255,255,0.06);
+    --border: rgba(0,212,255,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--primary);
+    color: white;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* SLIDE SYSTEM */
+  .slides-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transform: translateX(-60px);
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+
+  .slide.exit {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+
+  /* BACKGROUND EFFECTS */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .bg-glow {
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    top: -200px;
+    left: -200px;
+    animation: floatGlow 8s ease-in-out infinite;
+  }
+
+  .bg-glow2 {
+    position: fixed;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,107,53,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    bottom: -100px;
+    right: -100px;
+    animation: floatGlow 10s ease-in-out infinite reverse;
+  }
+
+  @keyframes floatGlow {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(30px, 20px); }
+  }
+
+  /* NAVIGATION */
+  .nav-bar {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 60px;
+    padding: 10px 20px;
+    z-index: 100;
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 22px;
+    cursor: pointer;
+    padding: 8px 16px;
+    border-radius: 30px;
+    transition: all 0.3s;
+    font-family: 'Cairo', sans-serif;
+  }
+
+  .nav-btn:hover {
+    background: rgba(0,212,255,0.15);
+    transform: scale(1.1);
+  }
+
+  .slide-counter {
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    min-width: 60px;
+    text-align: center;
+    font-family: 'Tajawal', sans-serif;
+  }
+
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .dot.active {
+    background: var(--accent);
+    width: 20px;
+    border-radius: 3px;
+  }
+
+  /* SLIDE CONTENT */
+  .slide-inner {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 40px 60px 100px;
+  }
+
+  /* SLIDE 1 - TITLE */
+  .slide-title .slide-inner {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .lesson-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.4);
+    border-radius: 30px;
+    padding: 8px 20px;
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 30px;
+    font-family: 'Tajawal', sans-serif;
+    animation: fadeInDown 0.8s ease forwards;
+  }
+
+  .main-title {
+    font-size: clamp(42px, 7vw, 80px);
+    font-weight: 900;
+    font-family: 'Cairo', sans-serif;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    animation: fadeInUp 0.8s ease 0.2s both;
+  }
+
+  .main-title span {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle-text {
+    font-size: 20px;
+    color: rgba(255,255,255,0.55);
+    font-family: 'Tajawal', sans-serif;
+    margin-bottom: 50px;
+    animation: fadeInUp 0.8s ease 0.4s both;
+  }
+
+  .hero-robot {
+    font-size: 100px;
+    animation: floatRobot 3s ease-in-out infinite, fadeInUp 0.8s ease 0.3s both;
+  }
+
+  @keyframes floatRobot {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-15px) rotate(2deg); }
+  }
+
+  .title-stats {
+    display: flex;
+    gap: 30px;
+    margin-top: 40px;
+    animation: fadeInUp 0.8s ease 0.6s both;
+  }
+
+  .stat-pill {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 24px;
+    text-align: center;
+  }
+
+  .stat-pill .num { font-size: 28px; font-weight: 900; color: var(--accent); }
+  .stat-pill .lbl { font-size: 12px; color: rgba(255,255,255,0.4); font-family: 'Tajawal', sans-serif; }
+
+  /* SLIDE HEADER */
+  .slide-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+
+  .slide-header .icon-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+  }
+
+  .slide-header h2 {
+    font-size: clamp(24px, 4vw, 38px);
+    font-weight: 800;
+    font-family: 'Cairo', sans-serif;
+  }
+
+  .slide-header p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.45);
+    font-family: 'Tajawal', sans-serif;
+    margin-top: 2px;
+  }
+
+  .divider-line {
+    width: 60px;
+    height: 3px;
+    border-radius: 2px;
+    margin-bottom: 32px;
+  }
+
+  /* CARDS */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    flex: 1;
+  }
+
+  .info-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .info-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 80px; height: 80px;
+    border-radius: 0 0 0 80px;
+    opacity: 0.15;
+  }
+
+  .info-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0,212,255,0.5);
+    background: rgba(255,255,255,0.09);
+  }
+
+  .card-icon { font-size: 36px; margin-bottom: 14px; }
+  .card-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .card-desc { font-size: 13px; color: rgba(255,255,255,0.55); font-family: 'Tajawal', sans-serif; line-height: 1.7; }
+  .card-badge {
+    display: inline-block;
+    margin-top: 10px;
+    background: rgba(0,212,255,0.12);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--accent);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: 'Tajawal', sans-serif;
+  }
+
+  /* TABLE SLIDE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Tajawal', sans-serif;
+  }
+
+  .data-table th {
+    background: rgba(0,212,255,0.12);
+    color: var(--accent);
+    padding: 14px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: right;
+    border-bottom: 2px solid rgba(0,212,255,0.3);
+  }
+
+  .data-table td {
+    padding: 14px 20px;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.8);
+    line-height: 1.5;
+  }
+
+  .data-table tr:hover td {
+    background: rgba(255,255,255,0.04);
+  }
+
+  .sensor-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: white;
+  }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 16px;
+    padding: 20px 24px;
+    font-family: monospace;
+    font-size: 13px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .code-block::before {
+    content: 'كود المقطع البرمجي';
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    font-size: 11px;
+    color: rgba(0,212,255,0.5);
+    font-family: 'Tajawal', sans-serif;
+  }
+
+  .code-line { margin: 6px 0; color: rgba(255,255,255,0.8); }
+  .kw { color: #ff6b35; font-weight: bold; }
+  .fn { color: #00d4ff; }
+  .num { color: #ffd700; }
+  .comment { color: rgba(255,255,255,0.35); }
+
+  /* FLOW DIAGRAM */
+  .flow-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 20px;
+    width: 100%;
+    max-width: 550px;
+    transition: all 0.3s;
+  }
+
+  .flow-step:hover {
+    background: rgba(0,212,255,0.08);
+    transform: scale(1.01);
+  }
+
+  .flow-step .step-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .flow-step .step-text { font-size: 14px; font-family: 'Tajawal', sans-serif; }
+  .flow-step .step-sub { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 3px; }
+
+  .flow-arrow {
+    font-size: 20px;
+    color: rgba(0,212,255,0.4);
+    margin: 4px 0;
+  }
+
+  /* TWO COLUMN LAYOUT */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    flex: 1;
+  }
+
+  .col-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+  }
+
+  .col-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bullet-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    font-family: 'Tajawal', sans-serif;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.6;
+  }
+
+  .bullet-list li::before {
+    content: '←';
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* COLOR BANDS (for color sensor slide) */
+  .color-demo {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .color-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-family: 'Tajawal', sans-serif;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .color-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slide-number-tag {
+    position: absolute;
+    top: 30px;
+    left: 30px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.2);
+    font-family: 'Tajawal', sans-serif;
+    z-index: 20;
+  }
+
+  /* HIGHLIGHT BOX */
+  .highlight-box {
+    background: rgba(0,212,255,0.07);
+    border: 1px solid rgba(0,212,255,0.25);
+    border-right: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 13px;
+    font-family: 'Tajawal', sans-serif;
+    color: rgba(255,255,255,0.8);
+    line-height: 1.8;
+    margin-top: 16px;
+  }
+
+  .highlight-box strong { color: var(--accent); }
+
+  /* SENSOR PORT DISPLAY */
+  .port-display {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .port-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-family: 'Tajawal', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .port-num {
+    background: var(--accent2);
+    color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.3); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="bg-glow2"></div>
+
+<div class="slides-container" id="slidesContainer">
+
+  <!-- SLIDE 1: TITLE -->
+  <div class="slide slide-title active" id="slide-0">
+    <div class="slide-inner">
+      <div class="hero-robot">🤖</div>
+      <div class="lesson-badge">📚 وحدة الروبوت — EV3 Open Roberta Lab</div>
+      <h1 class="main-title">الدرس الأول:<br><span>مستشعرات الروبوت</span></h1>
+      <p class="subtitle-text">تعلّم كيف يُدرك الروبوت بيئته ويتفاعل معها عبر المستشعرات</p>
+      <div class="title-stats">
+        <div class="stat-pill">
+          <div class="num">4</div>
+          <div class="lbl">أنواع مستشعرات</div>
+        </div>
+        <div class="stat-pill">
+          <div class="num">3</div>
+          <div class="lbl">أمثلة برمجية</div>
+        </div>
+        <div class="stat-pill">
+          <div class="num">11</div>
+          <div class="lbl">صفحات المادة</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: WHAT IS A SENSOR -->
+  <div class="slide" id="slide-1">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(0,212,255,0.15)">🧠</div>
+        <div>
+          <h2>ما هي مستشعرات الروبوت؟</h2>
+          <p>كيف يُدرك الروبوت العالم من حوله</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;margin-bottom:28px;"></div>
+
+      <div class="highlight-box" style="margin-bottom:24px;">
+        بما أن الروبوتات ليس لديها أي حواس مثل البشر، فإنها تحمل <strong>مستشعرات (Sensors)</strong> من أجل إدراك بيئتها والتنقل خلالها وتنفيذ العديد من المهام.
+      </div>
+
+      <div class="cards-grid">
+        <div class="info-card">
+          <div class="card-icon">📡</div>
+          <div class="card-title">مستشعر الموجات فوق الصوتية</div>
+          <div class="card-desc">يقيس المسافة بين الروبوت وأي كائن أمامه، ويعمل بإصدار موجات صوتية عالية التردد</div>
+          <span class="card-badge">Ultrasonic Sensor</span>
+        </div>
+        <div class="info-card">
+          <div class="card-icon">🎨</div>
+          <div class="card-title">مستشعر الألوان</div>
+          <div class="card-desc">يكتشف الألوان أو شدة الضوء المنعكس ويمكنه العمل في ثلاثة أوضاع مختلفة</div>
+          <span class="card-badge">Colour Sensor</span>
+        </div>
+        <div class="info-card">
+          <div class="card-icon">🌀</div>
+          <div class="card-title">مستشعر الجيروسكوب</div>
+          <div class="card-desc">يقيس مدى سرعة دوران الروبوت لتحديد اتجاهه بدقة أثناء الحركة</div>
+          <span class="card-badge">Gyroscope Sensor</span>
+        </div>
+        <div class="info-card">
+          <div class="card-icon">👆</div>
+          <div class="card-title">مستشعر اللمس</div>
+          <div class="card-desc">يستجيب للضغط عليه أو حين الارتطام بأي عائق في مسار الروبوت</div>
+          <span class="card-badge">Touch Sensor</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: SENSORS CATEGORY IN PROGRAMMING -->
+  <div class="slide" id="slide-2">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(78,205,196,0.15)">🔧</div>
+        <div>
+          <h2>لبنات فئة المستشعرات</h2>
+          <p>Sensors Category Blocks</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,var(--accent3),transparent);border-radius:2px;margin-bottom:28px;"></div>
+
+      <div class="two-col">
+        <div class="col-section">
+          <div class="col-title">🟡 <span style="color:var(--accent3)">لبنات المستشعرات المتاحة</span></div>
+          <ul class="bullet-list">
+            <li>touch sensor — مستشعر اللمس</li>
+            <li>distance cm ultrasonic sensor — المسافة بالسنتيمتر</li>
+            <li>get colour — مستشعر الألوان</li>
+            <li>distance cm infrared sensor — الأشعة تحت الحمراء</li>
+            <li>reset encoder — إعادة ضبط المشفّر</li>
+            <li>get degree encoder — زاوية المشفّر</li>
+            <li>reset gyroscope — إعادة ضبط الجيروسكوب</li>
+            <li>get angle gyroscope — زاوية الجيروسكوب</li>
+          </ul>
+        </div>
+        <div class="col-section">
+          <div class="col-title">🔌 <span style="color:var(--accent2)">المنافذ (Ports)</span></div>
+          <p style="font-size:13px;color:rgba(255,255,255,0.5);font-family:'Tajawal',sans-serif;margin-bottom:12px;">تُوصَّل المستشعرات بالمنافذ — يحدّد المنفذ أي مستشعر سيشغّله الروبوت</p>
+          <div class="port-display">
+            <div class="port-item"><div class="port-num">1</div>مستشعر اللمس</div>
+            <div class="port-item"><div class="port-num" style="background:#4ecdc4">2</div>الجيروسكوب</div>
+            <div class="port-item"><div class="port-num" style="background:#a855f7">3</div>مستشعر الألوان</div>
+            <div class="port-item"><div class="port-num" style="background:#22c55e">4</div>فوق الصوتية</div>
+          </div>
+          <div class="highlight-box" style="margin-top:16px;">
+            في كل لبنة يمكنك رؤية <strong>المنفذ الافتراضي</strong> للمستشعر وتغييره حسب التوصيل الفعلي
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: DRIVE BLOCK -->
+  <div class="slide" id="slide-3">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(255,107,53,0.15)">🚗</div>
+        <div>
+          <h2>لبنة القيادة (Drive)</h2>
+          <p>التحكم في حركة الروبوت</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,var(--accent2),transparent);border-radius:2px;margin-bottom:28px;"></div>
+
+      <div class="two-col">
+        <div class="col-section">
+          <div class="col-title">⚡ <span style="color:var(--accent2)">وصف اللبنة</span></div>
+          <ul class="bullet-list">
+            <li>تُستخدم من فئة الحدث (Action) للتحكم في اتجاه الروبوت للأمام أو للخلف</li>
+            <li>تضبط سرعة الروبوت عبر معامل نسبة السرعة (speed %)</li>
+            <li>على عكس لبنة الحدث الأولى (Action) فإن هذه اللبنة لا تحدد المسافة</li>
+            <li>لإيقاف الروبوت يجب استخدام لبنة برمجية أخرى تحدد متى يجب أن يتوقف</li>
+          </ul>
+
+          <div class="highlight-box" style="margin-top:16px;">
+            لبنة القيادة تجعل الروبوت يتحرك <strong>بسرعة معينة</strong> دون تحديد مسافة — لذلك يجب إيقافها بشرط معين
+          </div>
+        </div>
+        <div class="col-section">
+          <div class="col-title">🎯 <span style="color:var(--accent3)">خيارات اللبنة</span></div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+            <div style="background:rgba(255,165,0,0.12);border:1px solid rgba(255,165,0,0.3);border-radius:10px;padding:12px 16px;">
+              <div style="font-size:13px;color:#ffa500;font-weight:700;margin-bottom:4px;">drive forwards</div>
+              <div style="font-size:12px;font-family:'Tajawal',sans-serif;color:rgba(255,255,255,0.6);">للتحرك للأمام بسرعة محددة</div>
+            </div>
+            <div style="background:rgba(100,149,237,0.12);border:1px solid rgba(100,149,237,0.3);border-radius:10px;padding:12px 16px;">
+              <div style="font-size:13px;color:#6495ed;font-weight:700;margin-bottom:4px;">stop</div>
+              <div style="font-size:12px;font-family:'Tajawal',sans-serif;color:rgba(255,255,255,0.6);">إيقاف حركة الروبوت</div>
+            </div>
+            <div style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);border-radius:10px;padding:12px 16px;">
+              <div style="font-size:13px;color:var(--accent);font-weight:700;margin-bottom:4px;">turn right / left</div>
+              <div style="font-size:12px;font-family:'Tajawal',sans-serif;color:rgba(255,255,255,0.6);">الدوران يميناً أو يساراً بزاوية محددة</div>
+            </div>
+            <div style="background:rgba(78,205,196,0.1);border:1px solid rgba(78,205,196,0.25);border-radius:10px;padding:12px 16px;">
+              <div style="font-size:13px;color:var(--accent3);font-weight:700;margin-bottom:4px;">steer forwards</div>
+              <div style="font-size:12px;font-family:'Tajawal',sans-serif;color:rgba(255,255,255,0.6);">التوجيه بسرعتين مختلفتين لعجلتَي الروبوت</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: WAIT UNTIL BLOCK -->
+  <div class="slide" id="slide-4">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(168,85,247,0.15)">⏸️</div>
+        <div>
+          <h2>لبنة الانتظار حتى (wait until)</h2>
+          <p>إيقاف البرنامج مؤقتاً حتى تتحقق شرط</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,#a855f7,transparent);border-radius:2px;margin-bottom:28px;"></div>
+
+      <div class="two-col">
+        <div class="col-section">
+          <div class="col-title">📖 <span style="color:#a855f7">كيف تعمل؟</span></div>
+          <ul class="bullet-list">
+            <li>تنتمي إلى فئة التحكم (Control)</li>
+            <li>تُساعد المقطع البرمجي على معرفة وقت التوقف والانتظار</li>
+            <li>إذا كنت تتحكم في روبوت، يتواصل التنفيذ حتى يصل الروبوت إلى مكان محدد</li>
+            <li>تحتوي على قائمة متعددة من لبنات المستشعرات (Sensors)</li>
+            <li>يمكن تحديد كل مستشعر من خلال شرط معين</li>
+          </ul>
+          <div class="highlight-box" style="margin-top:14px;">
+            بمجرد تحديد لبنة <strong>Ultrasonic Sensor</strong> في لبنة الانتظار حتى، يتم وضع شرط محدد في لبنة wait until تلقائياً
+          </div>
+        </div>
+        <div class="col-section">
+          <div class="col-title">💡 <span style="color:var(--accent)">مثال عملي</span></div>
+          <p style="font-size:13px;font-family:'Tajawal',sans-serif;color:rgba(255,255,255,0.6);margin-bottom:14px;">
+            يتوجّه البرنامج الآتي الروبوتَ لمواصلة التحرك للأمام حتى يكشف مستشعر المسافة مسافة أقل من <strong style="color:var(--gold)">30 سنتيمتر</strong> من العائق.
+          </p>
+          <div class="code-block" style="margin-top:30px;">
+            <div class="code-line"><span class="kw">+ start</span> <span class="fn">show sensor data</span></div>
+            <div class="code-line"><span class="num">1</span> <span class="fn">drive forwards</span> speed % <span class="num">30</span></div>
+            <div class="code-line"><span class="num">2</span> <span class="kw">+ ⏸ wait until</span></div>
+            <div class="code-line" style="padding-right:20px;"><span class="fn">get distance cm ultrasonic sensor</span> Port <span class="num">4</span> <span class="kw">&lt;</span> <span class="num">30</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: ULTRASONIC SENSOR EXAMPLE -->
+  <div class="slide" id="slide-5">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(0,212,255,0.15)">📡</div>
+        <div>
+          <h2>مثال 1: برمجة الروبوت لاستشعار المسافات</h2>
+          <p>تطبيق عملي باستخدام Ultrasonic Sensor</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;margin-bottom:24px;"></div>
+
+      <div class="highlight-box" style="margin-bottom:20px;">
+        سنُنشئ مقطعاً برمجياً <strong>لاختبار قدرة مستشعر الموجات فوق الصوتية</strong> على اكتشاف ما كان على مسافة أمامه. سيتحرك الروبوت للأمام حتى اكتشاف جدار خريطة المشهد على مسافة <strong>15 سنتيمتر</strong>.
+      </div>
+
+      <div class="two-col">
+        <div class="col-section">
+          <div class="col-title">📋 <span style="color:var(--accent)">خطوات البناء</span></div>
+          <ul class="bullet-list">
+            <li>من فئة Action أضف لبنة drive (القيادة)</li>
+            <li>من فئة Control أضف لبنة wait until (الانتظار حتى)</li>
+            <li>حدّد لبنة distance cm ultrasonic sensor</li>
+            <li>اضبط الرقم الافتراضي 30 واكتب 15</li>
+            <li>اضبط Comparison لتكون من القائمة على يمين < wait until</li>
+            <li>اضغط لفتح simulation view (عرض المحاكاة)</li>
+            <li>حدد خريطة المشهد</li>
+            <li>اضغط لفتح sensor's data view (عرض بيانات المستشعر)</li>
+          </ul>
+        </div>
+        <div class="col-section">
+          <div class="col-title">🖥️ <span style="color:var(--accent3)">المقطع البرمجي</span></div>
+          <div class="code-block">
+            <div class="code-line"><span class="kw">+ start</span> <span class="fn">show sensor data</span></div>
+            <div class="code-line"><span class="num">1</span> <span class="fn">drive forwards</span> speed % <span class="num">30</span></div>
+            <div class="code-line"><span class="num">2</span> <span class="kw">⏸ wait until</span></div>
+            <div class="code-line" style="padding-right:16px;"><span class="fn">get distance cm ultrasonic sensor</span></div>
+            <div class="code-line" style="padding-right:16px;">Port <span class="num">4</span> <span class="kw">&lt;</span> <span class="num">15</span></div>
+          </div>
+          <div class="highlight-box" style="margin-top:14px;">
+            يتم توصيل مستشعر الموجات فوق الصوتية افتراضياً بالمنفذ رقم <strong>4</strong> لروبوت المحاكاة
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: COLOUR SENSOR -->
+  <div class="slide" id="slide-6">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(255,107,53,0.15)">🎨</div>
+        <div>
+          <h2>مستشعر الألوان (Colour Sensor)</h2>
+          <p>اكتشاف الألوان والتفاعل معها</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,var(--accent2),transparent);border-radius:2px;margin-bottom:24px;"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:20px;flex:1;">
+        <div class="col-section">
+          <div class="col-title">🔍 <span style="color:var(--accent2)">وصف المستشعر</span></div>
+          <ul class="bullet-list">
+            <li>مستشعر الألوان في روبوت EV3 هو مستشعر رقمي</li>
+            <li>يمكنه اكتشاف لون سطح معين أو شدة الضوء المنعكس</li>
+            <li>يُستخدم أيضاً لقياس شدة الإضاءة المحيطة (مثل ضوء الشمس من النافذة)</li>
+            <li>يمكن استخدامه في بيئة المحاكاة في لبنة الانتظار حتى (wait until)</li>
+          </ul>
+          <div style="margin-top:16px;">
+            <div class="col-title" style="margin-bottom:10px;">🎛️ <span style="color:var(--accent3)">أوضاع التشغيل</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.3);border-radius:8px;padding:8px 12px;font-size:12px;font-family:'Tajawal',sans-serif;">
+                <strong style="color:var(--gold)">Colour mode</strong> — وضع الألوان
+              </div>
+              <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 12px;font-size:12px;font-family:'Tajawal',sans-serif;">
+                <strong style="color:rgba(255,255,255,0.7)">Light mode</strong> — وضع الإضاءة
+              </div>
+              <div style="background:rgba(78,205,196,0.08);border:1px solid rgba(78,205,196,0.2);border-radius:8px;padding:8px 12px;font-size:12px;font-family:'Tajawal',sans-serif;">
+                <strong style="color:var(--accent3)">Ambient light mode</strong> — وضع الإضاءة المحيطة
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-section">
+          <div class="col-title">🌈 <span style="color:var(--accent)">الألوان القابلة للاكتشاف</span></div>
+          <p style="font-size:12px;font-family:'Tajawal',sans-serif;color:rgba(255,255,255,0.5);margin-bottom:14px;">عند تشغيل المقطع البرمجي وحركة الروبوت للأمام، سيمر الروبوت بالمناطق الملونة التالية:</p>
+          <div class="color-demo">
+            <div class="color-chip">
+              <div class="color-dot" style="background:#2563eb"></div>
+              <span>اللون الأزرق — تم اكتشافه</span>
+            </div>
+            <div class="color-chip">
+              <div class="color-dot" style="background:#eab308"></div>
+              <span>اللون الأصفر — تم اكتشافه</span>
+            </div>
+            <div class="color-chip">
+              <div class="color-dot" style="background:#16a34a"></div>
+              <span>اللون الأخضر — تم اكتشافه</span>
+            </div>
+            <div class="color-chip">
+              <div class="color-dot" style="background:#dc2626"></div>
+              <span>اللون الأحمر — سيتوقف الروبوت! 🛑</span>
+            </div>
+          </div>
+          <div class="highlight-box" style="margin-top:16px;">
+            <strong>ملاحظة مهمة:</strong> سيتوقف الروبوت مباشرةً عند اكتشاف <strong>اللون الأحمر</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: COLOUR SENSOR EXAMPLE -->
+  <div class="slide" id="slide-7">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(78,205,196,0.15)">🖥️</div>
+        <div>
+          <h2>مثال 2: برمجة الروبوت لاستشعار الألوان</h2>
+          <p>تطبيق عملي باستخدام Colour Sensor</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,var(--accent3),transparent);border-radius:2px;margin-bottom:24px;"></div>
+
+      <div class="two-col">
+        <div class="col-section">
+          <div class="col-title">📋 <span style="color:var(--accent3)">لاختيار مستشعر الألوان</span></div>
+          <ul class="bullet-list">
+            <li>من فئة Action أضف لبنة drive (القيادة)</li>
+            <li>من فئة Control أضف لبنة wait until (الانتظار حتى)</li>
+            <li>حدّد لبنة colour colour sensor (لون مستشعر الألوان) من القائمة المنسدلة على يمين لبنة wait until</li>
+            <li>تأكد من اختيار اللون الأحمر</li>
+          </ul>
+          <div class="highlight-box" style="margin-top:14px;">
+            يمكن للسيارة الذاتية القيادة اكتشاف الألوان المختلفة لإشارات المرور، ويمكن للروبوتات فرز العناصر المختلفة حسب لونها
+          </div>
+        </div>
+        <div class="col-section">
+          <div class="col-title">🖥️ <span style="color:var(--accent)">المقطع البرمجي</span></div>
+          <div class="code-block">
+            <div class="code-line"><span class="kw">+ start</span> <span class="fn">show sensor data</span></div>
+            <div class="code-line"><span class="num">1</span> <span class="fn">drive forwards</span> speed % <span class="num">30</span></div>
+            <div class="code-line"><span class="num">2</span> <span class="kw">⏸ wait until</span></div>
+            <div class="code-line" style="padding-right:16px;"><span class="fn">get colour colour sensor</span></div>
+            <div class="code-line" style="padding-right:16px;">Port <span class="num">3</span> <span class="kw">=</span> <span style="color:#dc2626;font-weight:bold;">🔴</span></div>
+          </div>
+          <div class="highlight-box" style="margin-top:14px;">
+            يتم توصيل مستشعر الألوان افتراضياً بالمنفذ رقم <strong>3</strong> لروبوت المحاكاة
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: DEBUGGING -->
+  <div class="slide" id="slide-8">
+    <div class="slide-inner">
+      <div class="slide-header">
+        <div class="icon-wrap" style="background:rgba(255,215,0,0.15)">🔍</div>
+        <div>
+          <h2>اختبار المقطع البرمجي وتشخيص الأخطاء</h2>
+          <p>Debugging Procedure</p>
+        </div>
+      </div>
+      <div style="width:60px;height:3px;background:linear-gradient(90deg,var(--gold),transparent);border-radius:2px;margin-bottom:24px;"></div>
+
+      <div class="highlight-box" style="margin-bottom:20px;">
+        يجب اختبار البرنامج الموجّه للروبوت للتأكد من سلامته ودقته وخلوه من الأخطاء، كما يجب تحديد موقع أي خطأ في المقطع البرمجي وتصحيحه ونسمّي هذه العملية <strong>تصحيح الأخطاء (Debugging procedure)</strong>
+      </div>
+
+      <div class="flow-container">
+        <div class="flow-step">
+          <div class="step-num" style="background:rgba(0,212,255,0.2);color:var(--accent)">1</div>
+          <div>
+            <div class="step-text">🔍 <strong>اختبار البرنامج وتصحيحه</strong></div>
+            <div class="step-sub">البداية: التحقق العام من المقطع البرمجي</div>
+          </div>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-step">
+          <div class="step-num" style="background:rgba(255,107,53,0.2);color:var(--accent2)">2</div>
+          <div>
+            <div class="step-text">📍 <strong>حدد الخطأ</strong></div>
+            <div class="step-sub">تتمثل الخطوة الأولى في تحليل أخطاء البرمجة لتحديد موقع الخطأ بشكل صحيح</div>
+          </div>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-step">
+          <div class="step-num" style="background:rgba(78,205,196,0.2);color:var(--accent3)">3</div>
+          <div>
+            <div class="step-text">💡 <strong>فكر في الحل</strong></div>
+            <div class="step-sub">اكتشف سبب خطأ المقطع البرمجي ومصادره، ثم ابحث عن الحلول الممكنة</div>
+          </div>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-step">
+          <div class="step-num" style="background:rgba(168,85,247,0.2);color:#a855f7">4</div>
+          <div>
+            <div class="step-text">🛠️ <strong>صحّح الخطأ</strong></div>
+            <div class="step-sub">جرّب كافة الحلول الممكنة واختر الأفضل</div>
+          </div>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-step">
+          <div class="step-num" style="background:rgba(255,215,0,0.2);color:var(--gold)">5</div>
+          <div>
+            <div class="step-text">🔄 <strong>أعِد اختبار البرنامج</strong></div>
+            <div class="step-sub">تلقّد المقطع البرمجي للتحقق من تصحيح الخطأ. وإذا تكرر نفس الخطأ، كرّر الخطوات مرة أخرى حتى تصل إلى النتيجة الصحيحة</div>
+          </div>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-step" style="border-color:rgba(0,212,255,0.5);background:rgba(0,212,255,0.1)">
+          <div class="step-num" style="background:var(--accent);color:var(--primary)">✓</div>
+          <div>
+            <div class="step-text" style="color:var(--accent)"><strong>النهاية — تم حل جميع أخطاء البرنامج! 🎉</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: SUMMARY -->
+  <div class="slide" id="slide-9">
+    <div class="slide-inner" style="justify-content:center;text-align:center;">
+      <div style="font-size:60px;margin-bottom:20px;animation:floatRobot 3s ease-in-out infinite">🏆</div>
+      <h2 style="font-size:36px;font-weight:900;margin-bottom:12px;">ملخص الدرس</h2>
+      <p style="font-size:16px;color:rgba(255,255,255,0.5);font-family:'Tajawal',sans-serif;margin-bottom:36px;">ما تعلمناه في درس مستشعرات الروبوت</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:700px;width:100%;">
+        <div class="info-card" style="text-align:right;">
+          <div class="card-icon">📡</div>
+          <div class="card-title">مستشعر الموجات فوق الصوتية</div>
+          <div class="card-desc">يقيس المسافة ويُستخدم مع wait until لإيقاف الروبوت عند مسافة معينة</div>
+        </div>
+        <div class="info-card" style="text-align:right;">
+          <div class="card-icon">🎨</div>
+          <div class="card-title">مستشعر الألوان</div>
+          <div class="card-desc">يكتشف الألوان ويوقف الروبوت عند اللون الأحمر في بيئة المحاكاة</div>
+        </div>
+        <div class="info-card" style="text-align:right;">
+          <div class="card-icon">⏸️</div>
+          <div class="card-title">لبنة wait until</div>
+          <div class="card-desc">تُوقف تنفيذ البرنامج حتى يتحقق شرط معين من المستشعر</div>
+        </div>
+        <div class="info-card" style="text-align:right;">
+          <div class="card-icon">🔍</div>
+          <div class="card-title">تصحيح الأخطاء</div>
+          <div class="card-desc">عملية منظمة من 5 خطوات لتحديد الأخطاء البرمجية وإصلاحها</div>
+        </div>
+      </div>
+
+      <div class="highlight-box" style="max-width:700px;margin-top:20px;text-align:right;">
+        المستشعرات هي <strong>عيون وأذان الروبوت</strong> — بدونها لا يمكن للروبوت التفاعل مع بيئته أو تنفيذ مهام ذكية
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- NAV -->
+<div class="nav-bar">
+  <button class="nav-btn" onclick="changeSlide(-1)">→</button>
+  <div class="progress-dots" id="progressDots"></div>
+  <span class="slide-counter" id="slideCounter">1 / 10</span>
+  <button class="nav-btn" onclick="changeSlide(1)">←</button>
+</div>
+
+<div class="slide-number-tag" id="slideTag">01</div>
+
+<script>
+  let current = 0;
+  const total = 10;
+  const container = document.getElementById('slidesContainer');
+  const dots = document.getElementById('progressDots');
+  const counter = document.getElementById('slideCounter');
+  const tag = document.getElementById('slideTag');
+
+  // Build dots
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dots.appendChild(d);
+  }
+
+  function updateUI() {
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.className = 'dot' + (i === current ? ' active' : '');
+    });
+    counter.textContent = `${current + 1} / ${total}`;
+    tag.textContent = String(current + 1).padStart(2, '0');
+  }
+
+  function goTo(next) {
+    if (next < 0 || next >= total) return;
+    const curr = document.getElementById('slide-' + current);
+    const nxt = document.getElementById('slide-' + next);
+    curr.classList.remove('active');
+    curr.classList.add('exit');
+    setTimeout(() => curr.classList.remove('exit'), 600);
+    nxt.classList.add('active');
+    current = next;
+    updateUI();
+  }
+
+  function changeSlide(dir) {
+    goTo(current + dir);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') changeSlide(-1);
+  });
+
+  // Touch swipe
+  let touchStart = 0;
+  document.addEventListener('touchstart', e => touchStart = e.changedTouches[0].clientX);
+  document.addEventListener('touchend', e => {
+    const diff = touchStart - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) changeSlide(diff > 0 ? 1 : -1);
+  });
+</script>
+</body>
+</html>
